@@ -8,7 +8,7 @@ Proxies can also be included in [[Proxy Group]](/docs/profile-format/proxygroup)
 
 The following proxy protocols are currently supported:
 
-- [HTTP/HTTPS](/docs/profile-format/proxy/external-proxy/http)
+- [HTTP, HTTPS, and HTTP/2 CONNECT](/docs/profile-format/proxy/external-proxy/http)
 - [SOCKS5/SOCKS5-TLS](/docs/profile-format/proxy/external-proxy/socks5)
 - [Shadowsocks](/docs/profile-format/proxy/external-proxy/shadowsocks)
 - [VMESS](/docs/profile-format/proxy/external-proxy/vmess)

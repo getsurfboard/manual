@@ -2,46 +2,41 @@
 sidebar_position: 0
 ---
 
-# HTTP/HTTPS
+# HTTP, HTTPS, and HTTP/2 CONNECT
 
-Surfboard supports both standard HTTP proxies and secure HTTPS (HTTP over TLS) proxies for routing traffic.
+Surfboard supports three proxy types that tunnel traffic with HTTP CONNECT.
 
-## Protocol Standard
+| Type | Transport to the proxy | Traffic |
+|------|------------------------|---------|
+| `http` | HTTP/1.1 over TCP | TCP |
+| `https` | HTTP/1.1 over TLS | TCP |
+| `h2-connect` | HTTP/2 over TLS, with ALPN `h2` | TCP and optional UDP |
 
-- https://en.wikipedia.org/wiki/HTTP_tunnel
-- https://developer.mozilla.org/en-US/docs/Web/HTTP/Methods/CONNECT
-- https://en.wikipedia.org/wiki/Proxy_server#Web_proxy_servers
-- https://en.wikipedia.org/wiki/Transport_Layer_Security
-- https://en.wikipedia.org/wiki/HTTPS
-- https://en.wikipedia.org/wiki/Server_Name_Indication
+All three types support optional Basic proxy authentication. For `http` and `https`, place the username and password after the port. For `h2-connect`, you can also use `username=` and `password=`. Named credentials take precedence over positional credentials.
 
-## Example
-
-```ini
-# Standard HTTP proxy without encryption
-ProxyHTTP = http, 1.2.3.4, 443, username, password
-
-# Secure HTTPS proxy with TLS and SNI configuration
-ProxyHTTPS = https, 1.2.3.4, 443, username, password, skip-cert-verify=true, sni=www.example.com, server-cert-fingerprint-sha256=fac26f65c034829da42d740d23c4a7202475a3834f0ebaecae5f934adbbfd640
-```
-
-## Format
+## Examples
 
 ```ini
-{proxy name} = {protocol}, {server}, {port}, {username}, {password}, {skip-cert-verify}, {sni}, {server-cert-fingerprint-sha256}
+[Proxy]
+ProxyHTTP = http, 192.0.2.1, 8080, user, example-password
+ProxyHTTPS = https, 192.0.2.1, 443, user, example-password, sni=proxy.example.com
+ProxyH2 = h2-connect, proxy.example, 443
+ProxyH2UDP = h2-connect, proxy.example, 443, username=user, password=example-password, max-streams=3, udp-relay=true, headers="X-Client:Surfboard;X-Padding:<random-string(16-32)>"
 ```
 
 ## Parameters
 
-| Name             | Value          | Mandatory | Note                                                                                                            |
-|------------------|----------------|-----------|-----------------------------------------------------------------------------------------------------------------|
-| proxy name       | -              | true      |                                                                                                                 |
-| protocol         | http<br/>https | true      |                                                                                                                 |
-| server           | -              | true      | Supports domain and IP formats.                                                                                    |
-| port             | 0-65535        | true      |                                                                                                                 |
-| username         | -              | false     |                                                                                                                 |
-| password         | -              | false     |                                                                                                                 |
-| skip-cert-verify | true<br/>false | false     | Applicable if protocol is https.<br/>Set to true if the proxy does not have a valid TLS certificate.                       |
-| sni              | -              | false     | Applicable if protocol is https.<br/>Definition is unnecessary if the SNI value matches the host value.      |
-| server-cert-fingerprint-sha256 | -    | false     | Applicable if protocol is https.<br/>SHA-256 fingerprint of the server certificate, hex-encoded (64 characters). Used for certificate pinning. Multiple fingerprints can be comma-separated. |
-| underlying-proxy | -              | false     | Use a proxy or proxy group to connect another proxy (proxy chain). See [Common Parameters](/docs/profile-format/proxy#common-parameters). |
+| Parameter | Default | Notes |
+|-----------|---------|-------|
+| Server and port | Required | Supports hostnames and IP addresses. Use a port from 1 to 65535. |
+| `skip-cert-verify` | `false` | Applies to `https` and `h2-connect`. |
+| `sni` | Proxy hostname | Applies to `https` and `h2-connect`. Set a name if the certificate uses a different hostname. |
+| `server-cert-fingerprint-sha256` | System certificate validation | Pins a TLS certificate using 64 hex characters. Quote a comma-separated list of pins. |
+| `underlying-proxy` | Direct connection to the proxy | Connect through a proxy or proxy group. See [common parameters](/docs/profile-format/proxy#common-parameters). |
+| `headers` | Empty | Applies to `h2-connect`. Separate `Name:Value` entries with a semicolon and quote the whole value. `<random-string(n)>` and `<random-string(min-max)>` expand to URL-safe characters for each CONNECT. |
+| `max-streams` | `3` | Applies to `h2-connect`. Sets the maximum number of concurrent tunnels per connection, subject to the server's limit. |
+| `udp-relay` | `false` | Applies to `h2-connect`. Set to `true` when the server supports HTTP/2 CONNECT-UDP. |
+
+## UDP over HTTP/2
+
+The proxy must advertise Extended CONNECT and accept CONNECT-UDP at the standard MASQUE UDP path. The client sends each UDP datagram in a capsule over the TLS/TCP connection to the proxy. The proxy sends it to the destination over UDP. An underlying proxy therefore only needs to carry TCP. [RFC 8441](https://www.rfc-editor.org/rfc/rfc8441.html) · [RFC 9298](https://www.rfc-editor.org/rfc/rfc9298.html)

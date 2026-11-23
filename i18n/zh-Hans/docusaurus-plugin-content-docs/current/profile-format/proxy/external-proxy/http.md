@@ -2,46 +2,41 @@
 sidebar_position: 0
 ---
 
-# HTTP/HTTPS
+# HTTP、HTTPS 和 HTTP/2 CONNECT
 
-Surfboard 支持标准 HTTP 代理和安全的 HTTPS (HTTP over TLS) 代理来路由流量。
+Surfboard 支持三种使用 HTTP CONNECT 建立隧道的代理。
 
-## 协议标准
+| 类型 | 到代理的传输 | 转发流量 |
+|------|--------------|----------|
+| `http` | TCP 上的 HTTP/1.1 | TCP |
+| `https` | TLS 上的 HTTP/1.1 | TCP |
+| `h2-connect` | TLS 上的 HTTP/2，ALPN 为 `h2` | TCP 和可选的 UDP |
 
-- https://en.wikipedia.org/wiki/HTTP_tunnel
-- https://developer.mozilla.org/en-US/docs/Web/HTTP/Methods/CONNECT
-- https://en.wikipedia.org/wiki/Proxy_server#Web_proxy_servers
-- https://en.wikipedia.org/wiki/Transport_Layer_Security
-- https://en.wikipedia.org/wiki/HTTPS
-- https://en.wikipedia.org/wiki/Server_Name_Indication
+三种类型都支持可选的 Basic 代理认证。`http` 和 `https` 在端口后按位置填写用户名和密码。`h2-connect` 也支持 `username=` 和 `password=`，具名参数优先。
 
 ## 示例
 
 ```ini
-# 不带加密的标准 HTTP 代理
-ProxyHTTP = http, 1.2.3.4, 443, username, password
-
-# 带有 TLS 和 SNI 配置的安全 HTTPS 代理
-ProxyHTTPS = https, 1.2.3.4, 443, username, password, skip-cert-verify=true, sni=www.example.com, server-cert-fingerprint-sha256=fac26f65c034829da42d740d23c4a7202475a3834f0ebaecae5f934adbbfd640
-```
-
-## 格式
-
-```ini
-{proxy name} = {protocol}, {server}, {port}, {username}, {password}, {skip-cert-verify}, {sni}, {server-cert-fingerprint-sha256}
+[Proxy]
+ProxyHTTP = http, 192.0.2.1, 8080, user, example-password
+ProxyHTTPS = https, 192.0.2.1, 443, user, example-password, sni=proxy.example.com
+ProxyH2 = h2-connect, proxy.example, 443
+ProxyH2UDP = h2-connect, proxy.example, 443, username=user, password=example-password, max-streams=3, udp-relay=true, headers="X-Client:Surfboard;X-Padding:<random-string(16-32)>"
 ```
 
 ## 参数
 
-| 名称             | 值             | 是否必填 | 备注                                                                                                            |
-|------------------|----------------|-----------|-----------------------------------------------------------------------------------------------------------------|
-| proxy name       | -              | 是      |                                                                                                                 |
-| protocol         | http<br/>https | 是      |                                                                                                                 |
-| server           | -              | 是      | 支持域名和 IP 格式。                                                                                    |
-| port             | 0-65535        | 是      |                                                                                                                 |
-| username         | -              | 否     |                                                                                                                 |
-| password         | -              | 否     |                                                                                                                 |
-| skip-cert-verify | true<br/>false | 否     | 适用于协议为 https 的情况。<br/>如果代理没有有效的 TLS 证书，请设置为 true。                       |
-| sni              | -              | 否     | 适用于协议为 https 的情况。<br/>如果 SNI 值与 host 值一致，则无需定义。      |
-| server-cert-fingerprint-sha256 | -    | 否     | 适用于协议为 https 的情况。<br/>服务器证书的 SHA-256 指纹，十六进制编码（64 个字符）。用于证书固定 (certificate pinning)。多个指纹可用逗号分隔。 |
-| underlying-proxy | -              | 否       | 通过一个代理来连接另一个代理（代理链）。值可以是另一个代理名称或策略组名称。参见 [通用参数](/docs/profile-format/proxy#通用参数)。 |
+| 参数 | 默认值 | 说明 |
+|------|--------|------|
+| 服务器和端口 | 必填 | 支持域名和 IP 地址。端口范围为 1–65535。 |
+| `skip-cert-verify` | `false` | 适用于 `https` 和 `h2-connect`。 |
+| `sni` | 代理域名 | 适用于 `https` 和 `h2-connect`。证书使用其他域名时，填写对应域名。 |
+| `server-cert-fingerprint-sha256` | 系统证书校验 | 使用 64 位十六进制字符固定 TLS 证书。多个指纹用逗号分隔，将整个值加引号。 |
+| `underlying-proxy` | 直连代理服务器 | 通过另一个代理或策略组连接服务器。参见[通用参数](/docs/profile-format/proxy#通用参数)。 |
+| `headers` | 空 | 适用于 `h2-connect`。用分号分隔多个 `名称:值`，将整个值加引号。`<random-string(n)>` 和 `<random-string(min-max)>` 为每次 CONNECT 生成 URL 安全的随机字符。 |
+| `max-streams` | `3` | 适用于 `h2-connect`。限制每条连接上的并发隧道数，实际数量还受服务端限制。 |
+| `udp-relay` | `false` | 适用于 `h2-connect`。服务端支持 HTTP/2 CONNECT-UDP 时可设为 `true`。 |
+
+## HTTP/2 上的 UDP
+
+服务端需要声明支持 Extended CONNECT，并在标准 MASQUE UDP 路径接受 CONNECT-UDP。客户端将每个 UDP 数据报装入 capsule，经 TLS/TCP 连接发给代理。代理再通过 UDP 把数据报发给目标。因此底层代理只需支持 TCP。[RFC 8441](https://www.rfc-editor.org/rfc/rfc8441.html) · [RFC 9298](https://www.rfc-editor.org/rfc/rfc9298.html)
