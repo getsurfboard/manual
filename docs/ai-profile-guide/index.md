@@ -94,6 +94,8 @@ MyTrojan = trojan, 203.0.113.10, 443, password=abc, sni=cdn.example.com
 Proxy = select, MyTrojan, DIRECT
 ```
 
+For an HTTP/2 CONNECT server, use `h2-connect`. Add `udp-relay=true` when the server supports CONNECT-UDP. Use the [HTTP/2 CONNECT reference](./reference.md#h2-connect) for authentication, headers, and TLS options.
+
 ### 2. "Block ads"
 
 Use `REJECT` rules above the traffic rules. For a handful of domains write them inline; for large lists prefer a remote `DOMAIN-SET` or `RULE-SET`. See [full example](/docs/profile-example/adblock).

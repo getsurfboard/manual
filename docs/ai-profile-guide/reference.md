@@ -67,7 +67,7 @@ Line format:
 {name} = {protocol}, {server}, {port}, [positional args...,] key=value, ...
 ```
 
-Protocol keywords: `direct`, `reject`, `reject-tinygif`, `http`, `https`, `socks5`, `socks5-tls`, `shadowsocks` (aliases: `ss`, `custom`), `vmess`, `vless`, `trojan`, `hysteria2`, `tuic-v5`, `anytls`, `snell`, `wireguard`.
+Protocol keywords: `direct`, `reject`, `reject-tinygif`, `http`, `https`, `h2-connect`, `socks5`, `socks5-tls`, `shadowsocks` (aliases: `ss`, `custom`), `vmess`, `vless`, `trojan`, `hysteria2`, `tuic-v5`, `anytls`, `snell`, `wireguard`.
 
 ### Common Parameters
 
@@ -79,7 +79,7 @@ Valid on all protocols except `direct`/`reject`/`wireguard` (which support only 
 | `underlying-proxy` | Proxy or group name | - | Chain: connect through another proxy. Reference must exist; cycles rejected. |
 | `block-quic` | `off`/`on`/`auto` | `auto` (`off` for `direct`) | Per-node QUIC (UDP/443) blocking. |
 
-TLS parameters, valid on TLS-capable protocols (`https`, `socks5-tls`, `vmess`+`tls`, `vless`+`tls`, `trojan`, `hysteria2`, `tuic-v5`, `anytls`):
+TLS parameters, valid on TLS-capable protocols (`https`, `h2-connect`, `socks5-tls`, `vmess`+`tls`, `vless`+`tls`, `trojan`, `hysteria2`, `tuic-v5`, `anytls`):
 
 | Parameter | Value | Note |
 |-----------|-------|------|
@@ -101,6 +101,8 @@ Built-in policy names usable anywhere without definition: `DIRECT`, `REJECT`, `R
 
 `https` ≡ `http` + `tls=true`; `socks5-tls` ≡ `socks5` + `tls=true`. Username/password are **positional** (args 4 and 5), not `key=value`.
 
+`http` and `https` use HTTP/1.1 CONNECT and optional Basic proxy authentication.
+
 | Parameter | Mandatory | Default | Note |
 |-----------|-----------|---------|------|
 | server, port | true | - | |
@@ -113,6 +115,21 @@ Built-in policy names usable anywhere without definition: `DIRECT`, `REJECT`, `R
 ProxyHTTP = http, 192.0.2.1, 8080, username, password
 ProxyHTTPS = https, 192.0.2.1, 443, username, password, sni=example.com
 ProxySOCKS5 = socks5, 192.0.2.1, 1080, udp-relay=true
+```
+
+### h2-connect
+
+`Name = h2-connect, SERVER, PORT[, username, password][, key=value...]`. The proxy connects over TLS with ALPN `h2`. Accepts common TLS options, `underlying-proxy`, and `block-quic`.
+
+| Parameter | Default | Note |
+|-----------|---------|------|
+| `username`, `password` | Omitted | Supply both for Basic auth. Named values take precedence over credentials after the port. |
+| `headers` | Empty | Quote the semicolon-separated `Name:Value` list. Supports `<random-string(n)>` and `<random-string(min-max)>` per CONNECT. |
+| `max-streams` | `3` | Positive integer limiting concurrent tunnels per connection. |
+| `udp-relay` | `false` | Enable only when the server supports HTTP/2 CONNECT-UDP on the standard MASQUE UDP path. An underlying proxy carries TCP. |
+
+```ini
+ProxyH2 = h2-connect, proxy.example, 443, username=user, password=example-password, sni=proxy.example, max-streams=3, udp-relay=true, headers="X-Padding:<random-string(16-32)>;X-Client:Surfboard"
 ```
 
 ### shadowsocks (ss, custom)
