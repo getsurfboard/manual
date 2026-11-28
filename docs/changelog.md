@@ -4,6 +4,18 @@ sidebar_position: 5
 
 # ChangeLog
 
+### mobile-2.36.1
+- **New Features**
+  - Support HTTP/2 CONNECT proxies, with UDP relay on servers that support CONNECT-UDP.
+  - Add USB hotspot support for Realtek RTL8188CUS (`0BDA:8176`) on Android 9+ (2.4 GHz / 20 MHz).
+- **UI & Theme**
+  - Improve the two-pane layout on large screens and in split-screen mode. Preserve detail screen state and profile drafts when resizing.
+- **Fixes**
+  - Keep Cloudflare speed tests from unexpectedly opening an external browser.
+  - Show DNS lookup errors in NAT detection.
+  - Fix subscription updates failing due to duplicate cookies.
+  - Prevent local proxy startup failures from disrupting the VPN.
+
 ### mobile-2.36.0
 - **New Features**
   - Support VLESS proxies with REALITY, XHTTP, and `vless://` share link imports.

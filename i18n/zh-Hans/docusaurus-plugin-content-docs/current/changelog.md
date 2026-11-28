@@ -4,6 +4,18 @@ sidebar_position: 5
 
 # 更新日志
 
+### mobile-2.36.1
+- **新功能**
+  - 支持 HTTP/2 CONNECT 代理；服务器支持 CONNECT-UDP 时可转发 UDP。
+  - USB 热点新增对 Realtek RTL8188CUS（`0BDA:8176`）的支持，需 Android 9+，支持 2.4 GHz / 20 MHz。
+- **界面**
+  - 改进大屏和分屏下的双栏布局，调整窗口大小时保留详情页状态和配置编辑草稿。
+- **修复**
+  - 修复 Cloudflare 测速意外跳到外部浏览器的问题。
+  - NAT 检测现在会显示域名解析失败的原因。
+  - 修复重复 Cookie 导致的订阅更新失败。
+  - 避免本地代理启动失败影响 VPN。
+
 ### mobile-2.36.0
 - **新功能**
   - 支持 VLESS 代理，包括 REALITY、XHTTP 和 `vless://` 分享链接导入。
