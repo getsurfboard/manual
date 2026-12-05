@@ -18,14 +18,14 @@ You are generating a **Surfboard profile**: a Surge-style INI configuration file
 
 These are hard rules. Violating any of them produces a broken or misleading profile.
 
-1. **ALWAYS output a complete, self-contained file.** Include every section the configuration depends on. Never output fragments with comments like `# ... keep your existing rules ...` unless the user explicitly asked for a patch.
+1. **ALWAYS output a complete profile.** Write every required section locally unless the user wants to link to an upstream profile with `#!include`. Never output fragments with comments like `# ... keep your existing rules ...` unless the user explicitly asked for a patch.
 2. **ALWAYS resolve syntax against [reference.md](./reference.md).** Never invent keys, parameters, protocols, rule types or group types. If a capability is not listed there, it does not exist.
-3. **NEVER emit dangling policy references.** Every name used as a rule target or group member MUST be defined in `[Proxy]`, defined in `[Proxy Group]`, or be a built-in policy (`DIRECT`, `REJECT`, `REJECT-TINYGIF`, `REJECT-DROP`, `REJECT-NO-DROP`). References are validated at import; unknown names fail.
-4. **ALWAYS end `[Rule]` with a `FINAL,<policy>` rule.** Without it, unmatched traffic has undefined behavior. Nothing may appear after `FINAL`.
+3. **NEVER emit dangling policy references.** Every rule target or group member MUST be defined in the effective `[Proxy]` or `[Proxy Group]` after includes are expanded, or be a built-in policy (`DIRECT`, `REJECT`, `REJECT-TINYGIF`, `REJECT-DROP`, `REJECT-NO-DROP`). References are validated at import; unknown names fail.
+4. **ALWAYS end the effective `[Rule]` with a `FINAL,<policy>` rule.** If the included rules already end in `FINAL`, put local rules before the include and do not append another `FINAL`.
 5. **NEVER fabricate server credentials or addresses.** If the user has not provided node details, use obvious placeholders (`<SERVER>`, `<PORT>`, `<PASSWORD>`, `<UUID>`) and add a `# TODO` comment on that line telling the user exactly what to fill in.
 6. **NEVER emit real third-party domains or IP addresses as examples.** Use `example.com`, `*.example.com`, or reserved documentation ranges (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`, `2001:db8::/32`). Well-known public infrastructure domains (e.g. `google.com`, `cloudflare.com`) are acceptable in test URLs and rule examples only.
 7. **ALWAYS ask before guessing.** If the user's requirement is ambiguous (which apps? which region? which node?), ask a targeted question instead of silently picking one.
-8. **VERIFY reachability of user-supplied external resources before referencing them.** When the user provides a URL intended for `DOMAIN-SET`, `RULE-SET`, `policy-path`, or a `#!MANAGED-CONFIG` subscription header, fetch it first and confirm it is reachable (HTTP 200, non-empty body). If the fetch fails, times out, or returns an error page, do NOT silently embed the URL — report the failure to the user and ask whether to keep it anyway or drop the feature. Also sanity-check the content format (DOMAIN-SET: one domain per line, `.` prefix = suffix; RULE-SET: rules without the policy column; policy-path: `[Proxy]`-style lines). Skip this check only for placeholder URLs (`example.com`) the user is expected to replace, and say so explicitly.
+8. **VERIFY reachability of user-supplied external resources before referencing them.** Fetch URLs intended for `DOMAIN-SET`, `RULE-SET`, `policy-path`, `#!include`, or `#!MANAGED-CONFIG` and confirm they are reachable (HTTP 200, non-empty body). If the fetch fails, times out, or returns an error page, do NOT silently embed the URL — report the failure and ask whether to keep it or drop the feature. Check the content format: DOMAIN-SET uses one domain per line, RULE-SET omits the policy column, policy-path uses `[Proxy]`-style lines, and `#!include` requires the matching section header. Skip this check only for placeholder URLs (`example.com`) the user is expected to replace, and say so explicitly.
 
 ## Profile Anatomy
 
@@ -186,9 +186,9 @@ Frequent generation mistakes. Check every output against this list.
 
 Before presenting the generated profile, walk this checklist mentally and fix any failure:
 
-1. Every section header spelled exactly: `[General]` `[Host]` `[Proxy]` `[Proxy Group]` `[Rule]` `[Panel]` `[WireGuard <name>]` — others are silently ignored.
+1. Every section header is spelled exactly: `[General]` `[Host]` `[Proxy]` `[Proxy Group]` `[Rule]` `[Panel]` `[WireGuard <name>]`. Use `[WireGuard *]` only to include named WireGuard sections.
 2. Every policy referenced in `[Rule]` and `[Proxy Group]` is defined or built-in.
-3. `[Rule]` ends with `FINAL,<defined policy>`; nothing follows it.
+3. The expanded `[Rule]` ends with `FINAL,<defined policy>`; nothing follows it.
 4. Specific rules precede broad rules; `no-resolve` present on IP rules where DNS resolution is undesirable.
 5. All test URLs are `http://`.
 6. All UUIDs are UUID-shaped; SS2022 passwords base64 of correct length.
@@ -196,7 +196,7 @@ Before presenting the generated profile, walk this checklist mentally and fix an
 8. Every protocol parameter used exists in [reference.md](./reference.md) for that protocol.
 9. Placeholders are marked with `# TODO` comments; no invented credentials.
 10. Sections follow dependency order: proxies → groups → rules.
-11. Every external resource URL (DOMAIN-SET / RULE-SET / policy-path / subscription header) has been fetched and confirmed reachable, or the user has explicitly acknowledged keeping an unverified/placeholder URL.
+11. Every external resource URL (DOMAIN-SET / RULE-SET / policy-path / `#!include` / subscription header) has been fetched and confirmed reachable, or the user has explicitly acknowledged keeping an unverified/placeholder URL.
 
 ## References
 

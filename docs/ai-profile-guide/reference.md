@@ -26,6 +26,24 @@ sidebar_position: 1
 
 Canonical doc: [Managed Config](/docs/profile-format/managed_config)
 
+## Remote profile includes
+
+Write `#!include <absolute HTTP(S) URL>[, <absolute HTTP(S) URL> ...]` on its own line inside a supported section:
+
+```ini
+[Rule]
+DOMAIN,internal.example.com,DIRECT
+#!include https://example.com/upstream.conf
+```
+
+- Each referenced file must declare the same section. An include is replaced in place by the contents of that section, in URL order; all other sections and the managed header are excluded. Rule lines retain their policy column.
+- Quote a URL that contains a literal comma. Local paths and nested includes are unsupported.
+- In an expanded `[Rule]`, the first `FINAL` ends rule matching. If the included `[Rule]` already supplies `FINAL`, put any local rules before the directive.
+- `[WireGuard *]` selects all named `[WireGuard <name>]` sections. Duplicate names between included files or with locally declared sections are errors.
+- The upstream managed `interval` in seconds sets the refresh age (default 86400). The main profile retains the include directives.
+
+Canonical doc: [Remote profile includes](/docs/profile-format/include)
+
 ## [General]
 
 All keys optional.
