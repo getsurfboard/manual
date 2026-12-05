@@ -16,8 +16,8 @@
 <link rel="icon" href="/img/logo.png">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="rgb(99, 215, 197)"><link rel="stylesheet" href="/assets/css/styles.1620e16f.css">
-<script src="/assets/js/runtime~main.1f1ee14a.js" defer="defer"></script>
-<script src="/assets/js/main.4bef763e.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.49391974.js" defer="defer"></script>
+<script src="/assets/js/main.0fe99224.js" defer="defer"></script>
 </head>
 <body>
 <svg style="display: none;"><defs>
@@ -35,14 +35,14 @@ Read it together with <a class="" href="/docs/ai-profile-guide/reference">Profil
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="output-contract">Output Contract<a href="#output-contract" class="hash-link" aria-label="Direct link to Output Contract" title="Direct link to Output Contract" translate="no">​</a></h2>
 <p>These are hard rules. Violating any of them produces a broken or misleading profile.</p>
 <ol>
-<li class=""><strong>ALWAYS output a complete, self-contained file.</strong> Include every section the configuration depends on. Never output fragments with comments like <code># ... keep your existing rules ...</code> unless the user explicitly asked for a patch.</li>
+<li class=""><strong>ALWAYS output a complete profile.</strong> Write every required section locally unless the user wants to link to an upstream profile with <code>#!include</code>. Never output fragments with comments like <code># ... keep your existing rules ...</code> unless the user explicitly asked for a patch.</li>
 <li class=""><strong>ALWAYS resolve syntax against <a class="" href="/docs/ai-profile-guide/reference">reference.md</a>.</strong> Never invent keys, parameters, protocols, rule types or group types. If a capability is not listed there, it does not exist.</li>
-<li class=""><strong>NEVER emit dangling policy references.</strong> Every name used as a rule target or group member MUST be defined in <code>[Proxy]</code>, defined in <code>[Proxy Group]</code>, or be a built-in policy (<code>DIRECT</code>, <code>REJECT</code>, <code>REJECT-TINYGIF</code>, <code>REJECT-DROP</code>, <code>REJECT-NO-DROP</code>). References are validated at import; unknown names fail.</li>
-<li class=""><strong>ALWAYS end <code>[Rule]</code> with a <code>FINAL,&lt;policy&gt;</code> rule.</strong> Without it, unmatched traffic has undefined behavior. Nothing may appear after <code>FINAL</code>.</li>
+<li class=""><strong>NEVER emit dangling policy references.</strong> Every rule target or group member MUST be defined in the effective <code>[Proxy]</code> or <code>[Proxy Group]</code> after includes are expanded, or be a built-in policy (<code>DIRECT</code>, <code>REJECT</code>, <code>REJECT-TINYGIF</code>, <code>REJECT-DROP</code>, <code>REJECT-NO-DROP</code>). References are validated at import; unknown names fail.</li>
+<li class=""><strong>ALWAYS end the effective <code>[Rule]</code> with a <code>FINAL,&lt;policy&gt;</code> rule.</strong> If the included rules already end in <code>FINAL</code>, put local rules before the include and do not append another <code>FINAL</code>.</li>
 <li class=""><strong>NEVER fabricate server credentials or addresses.</strong> If the user has not provided node details, use obvious placeholders (<code>&lt;SERVER&gt;</code>, <code>&lt;PORT&gt;</code>, <code>&lt;PASSWORD&gt;</code>, <code>&lt;UUID&gt;</code>) and add a <code># TODO</code> comment on that line telling the user exactly what to fill in.</li>
 <li class=""><strong>NEVER emit real third-party domains or IP addresses as examples.</strong> Use <code>example.com</code>, <code>*.example.com</code>, or reserved documentation ranges (<code>192.0.2.0/24</code>, <code>198.51.100.0/24</code>, <code>203.0.113.0/24</code>, <code>2001:db8::/32</code>). Well-known public infrastructure domains (e.g. <code>google.com</code>, <code>cloudflare.com</code>) are acceptable in test URLs and rule examples only.</li>
 <li class=""><strong>ALWAYS ask before guessing.</strong> If the user&#x27;s requirement is ambiguous (which apps? which region? which node?), ask a targeted question instead of silently picking one.</li>
-<li class=""><strong>VERIFY reachability of user-supplied external resources before referencing them.</strong> When the user provides a URL intended for <code>DOMAIN-SET</code>, <code>RULE-SET</code>, <code>policy-path</code>, or a <code>#!MANAGED-CONFIG</code> subscription header, fetch it first and confirm it is reachable (HTTP 200, non-empty body). If the fetch fails, times out, or returns an error page, do NOT silently embed the URL — report the failure to the user and ask whether to keep it anyway or drop the feature. Also sanity-check the content format (DOMAIN-SET: one domain per line, <code>.</code> prefix = suffix; RULE-SET: rules without the policy column; policy-path: <code>[Proxy]</code>-style lines). Skip this check only for placeholder URLs (<code>example.com</code>) the user is expected to replace, and say so explicitly.</li>
+<li class=""><strong>VERIFY reachability of user-supplied external resources before referencing them.</strong> Fetch URLs intended for <code>DOMAIN-SET</code>, <code>RULE-SET</code>, <code>policy-path</code>, <code>#!include</code>, or <code>#!MANAGED-CONFIG</code> and confirm they are reachable (HTTP 200, non-empty body). If the fetch fails, times out, or returns an error page, do NOT silently embed the URL — report the failure and ask whether to keep it or drop the feature. Check the content format: DOMAIN-SET uses one domain per line, RULE-SET omits the policy column, policy-path uses <code>[Proxy]</code>-style lines, and <code>#!include</code> requires the matching section header. Skip this check only for placeholder URLs (<code>example.com</code>) the user is expected to replace, and say so explicitly.</li>
 </ol>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="profile-anatomy">Profile Anatomy<a href="#profile-anatomy" class="hash-link" aria-label="Direct link to Profile Anatomy" title="Direct link to Profile Anatomy" translate="no">​</a></h2>
 <p>A profile is INI text with three comment styles (<code>#</code>, <code>;</code>, <code>//</code>), <code>key = value</code> pairs, and comma-separated parameters. Recognized sections, in canonical order:</p>
@@ -111,9 +111,9 @@ Read it together with <a class="" href="/docs/ai-profile-guide/reference">Profil
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="self-validation-checklist">Self-Validation Checklist<a href="#self-validation-checklist" class="hash-link" aria-label="Direct link to Self-Validation Checklist" title="Direct link to Self-Validation Checklist" translate="no">​</a></h2>
 <p>Before presenting the generated profile, walk this checklist mentally and fix any failure:</p>
 <ol>
-<li class="">Every section header spelled exactly: <code>[General]</code> <code>[Host]</code> <code>[Proxy]</code> <code>[Proxy Group]</code> <code>[Rule]</code> <code>[Panel]</code> <code>[WireGuard &lt;name&gt;]</code> — others are silently ignored.</li>
+<li class="">Every section header is spelled exactly: <code>[General]</code> <code>[Host]</code> <code>[Proxy]</code> <code>[Proxy Group]</code> <code>[Rule]</code> <code>[Panel]</code> <code>[WireGuard &lt;name&gt;]</code>. Use <code>[WireGuard *]</code> only to include named WireGuard sections.</li>
 <li class="">Every policy referenced in <code>[Rule]</code> and <code>[Proxy Group]</code> is defined or built-in.</li>
-<li class=""><code>[Rule]</code> ends with <code>FINAL,&lt;defined policy&gt;</code>; nothing follows it.</li>
+<li class="">The expanded <code>[Rule]</code> ends with <code>FINAL,&lt;defined policy&gt;</code>; nothing follows it.</li>
 <li class="">Specific rules precede broad rules; <code>no-resolve</code> present on IP rules where DNS resolution is undesirable.</li>
 <li class="">All test URLs are <code>http://</code>.</li>
 <li class="">All UUIDs are UUID-shaped; SS2022 passwords base64 of correct length.</li>
@@ -121,7 +121,7 @@ Read it together with <a class="" href="/docs/ai-profile-guide/reference">Profil
 <li class="">Every protocol parameter used exists in <a class="" href="/docs/ai-profile-guide/reference">reference.md</a> for that protocol.</li>
 <li class="">Placeholders are marked with <code># TODO</code> comments; no invented credentials.</li>
 <li class="">Sections follow dependency order: proxies → groups → rules.</li>
-<li class="">Every external resource URL (DOMAIN-SET / RULE-SET / policy-path / subscription header) has been fetched and confirmed reachable, or the user has explicitly acknowledged keeping an unverified/placeholder URL.</li>
+<li class="">Every external resource URL (DOMAIN-SET / RULE-SET / policy-path / <code>#!include</code> / subscription header) has been fetched and confirmed reachable, or the user has explicitly acknowledged keeping an unverified/placeholder URL.</li>
 </ol>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="references">References<a href="#references" class="hash-link" aria-label="Direct link to References" title="Direct link to References" translate="no">​</a></h2>
 <ul>
