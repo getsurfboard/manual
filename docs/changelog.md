@@ -4,6 +4,23 @@ sidebar_position: 5
 
 # ChangeLog
 
+### tv-1.2.0
+
+**Compatibility: Android 7.0 or later is required.**
+
+- **New Features**
+  - Support VLESS with REALITY, XHTTP, and share-link imports, plus TUIC v5, Snell v4, and HTTP/2 CONNECT. UDP relay is available on servers that support CONNECT-UDP.
+  - Add DNS over HTTP/3, QUIC, TLS, and TCP, with per-domain server settings.
+  - Include remote profiles with `#!include`. External rule, domain, and proxy lists can refresh on a schedule and retain the last valid copy if an update fails.
+  - Provide a default profile with ad-blocking rules on fresh installs. Import profiles by URL and use autocomplete in the Explorer web editor.
+- **UI & Theme**
+  - Redesign the TV home screen and three-pane settings for remote controls. Restore focus when returning to a screen, and require confirmation before deleting a profile.
+  - Switch between rule-based, direct, and global modes from the dashboard. Add settings for VPN on boot, MTU, and LAN proxies. Remove the old DNS card.
+- **Fixes**
+  - Improve VPN start and stop reliability. Fix issues with WireGuard IPv6 endpoints, Hysteria2 port hopping, and subscription updates.
+- **Improvements**
+  - Optimize TCP and UDP forwarding, update the built-in GeoIP database, and add Turkish.
+
 ### mobile-2.37.0
 
 **Compatibility: Android 7.0 or later is required.**
