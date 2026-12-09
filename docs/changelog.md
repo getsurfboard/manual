@@ -4,6 +4,23 @@ sidebar_position: 5
 
 # ChangeLog
 
+### mobile-2.37.0
+
+**Compatibility: Android 7.0 or later is required.**
+
+- **New Features**
+  - Include proxies, policy groups, and rules from remote profiles with `#!include`. Includes refresh in the background and retain the last valid copy if an update fails.
+  - Add autocomplete to the Android and Explorer profile editors. Complete sections, rules, proxy types, and parameters by tapping a suggestion or using the keyboard.
+- **UI & Theme**
+  - Add live blur to toolbars, bottom bars, and popups on Android 12+ with a display that supports at least 120 Hz.
+  - Add filled and outlined card styles. Remove Pure Black mode while preserving the selected dark mode setting on upgrade.
+  - Edit encrypted DNS and Hosts directly in the detail pane of large-screen settings.
+- **Fixes**
+  - Fix a crash when opening the main screen on some older Android devices. Show a retry prompt when Android blocks VPN startup.
+  - Fix slow downloads for narrower-channel clients on some Realtek USB hotspots running at 5 GHz / 80 MHz.
+- **Improvements**
+  - Prompt x86 devices running an ARM build to install the matching APK.
+
 ### mobile-2.36.1
 - **New Features**
   - Support HTTP/2 CONNECT proxies, with UDP relay on servers that support CONNECT-UDP.
