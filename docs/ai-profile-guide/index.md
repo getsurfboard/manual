@@ -174,9 +174,11 @@ Frequent generation mistakes. Check every output against this list.
 - **VLESS:** use exactly one transport selector (`ws`/`grpc`/`xhttp`) or RAW by default. gRPC requires TLS/REALITY and forbids Vision. Vision on WS/HTTPUpgrade/XHTTP requires a server-provided Encryption string. Do not generate incomplete keys. VLESS UDP defaults to enabled. Older REALITY servers are handled by automatic ML-KEM compatibility retry; no extra parameter is needed. See the full VLESS table in the single-page reference.
 - **SS2022 passwords MUST be base64** of exactly 16 bytes (`2022-blake3-aes-128-gcm`) or 32 bytes (`2022-blake3-aes-256-gcm`).
 - **`sni=off` explicitly disables SNI**; omitting `sni` is different from disabling it.
-- **Snell supports `version=1` through `6`.** v5 automatically uses native UDP for QUIC v1/v2, with UDP relay enabled by
-  default. Use `udp-port` only if the native QUIC listener is on a separate port. For v6, use a `default`-mode server,
-  a 12–255 byte PSK, and no `obfs` options. For v3, v4, and v6, set `udp-relay=true` to enable UDP.
+- **Snell supports `version=1` through `6`.** v5 defaults to UDP relay and uses native UDP for QUIC v1/v2 when the route
+  to the proxy supports UDP; a TCP-only underlay uses framed UDP over TCP. Use `udp-port` only for a separate native QUIC
+  listener. v6 requires a 12–255 byte PSK and no `obfs`. Set `mode` on v6 only and match the server: `default` (also
+  when omitted), `unshaped`, or `unsafe-raw` (unencrypted; use only if explicitly requested). For v3, v4, and v6, set
+  `udp-relay=true` to enable UDP. Do not generate `reuse` or a custom `obfs-uri` for Surfboard.
 - **Listen ports (`http-listen`, `socks5-listen`) must be in 1025-65535.**
 - **`RULE-SET,SYSTEM` and `RULE-SET,LAN` are NOT supported.** `RULE-SET`/`DOMAIN-SET` accept remote `http(s)` URLs only; entries inside a `RULE-SET` file have no policy column.
 - **Logical rules (`AND`/`OR`/`NOT`)**: sub-rules carry no policy; max nesting depth 16; `NOT` takes exactly one sub-rule. If any sub-rule is invalid, the whole rule is dropped (fail-closed).
