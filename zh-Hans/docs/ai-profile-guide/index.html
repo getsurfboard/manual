@@ -16,7 +16,7 @@
 <link rel="icon" href="/zh-Hans/img/logo.png">
 <link rel="manifest" href="/zh-Hans/manifest.json">
 <meta name="theme-color" content="rgb(99, 215, 197)"><link rel="stylesheet" href="/zh-Hans/assets/css/styles.1620e16f.css">
-<script src="/zh-Hans/assets/js/runtime~main.d1579dee.js" defer="defer"></script>
+<script src="/zh-Hans/assets/js/runtime~main.3bbd8760.js" defer="defer"></script>
 <script src="/zh-Hans/assets/js/main.4f908c07.js" defer="defer"></script>
 </head>
 <body>
@@ -100,9 +100,11 @@ Read it together with <a class="" href="/zh-Hans/docs/ai-profile-guide/reference
 <li class=""><strong>VLESS:</strong> use exactly one transport selector (<code>ws</code>/<code>grpc</code>/<code>xhttp</code>) or RAW by default. gRPC requires TLS/REALITY and forbids Vision. Vision on WS/HTTPUpgrade/XHTTP requires a server-provided Encryption string. Do not generate incomplete keys. VLESS UDP defaults to enabled. Older REALITY servers are handled by automatic ML-KEM compatibility retry; no extra parameter is needed. See the full VLESS table in the single-page reference.</li>
 <li class=""><strong>SS2022 passwords MUST be base64</strong> of exactly 16 bytes (<code>2022-blake3-aes-128-gcm</code>) or 32 bytes (<code>2022-blake3-aes-256-gcm</code>).</li>
 <li class=""><strong><code>sni=off</code> explicitly disables SNI</strong>; omitting <code>sni</code> is different from disabling it.</li>
-<li class=""><strong>Snell supports <code>version=1</code> through <code>6</code>.</strong> v5 automatically uses native UDP for QUIC v1/v2, with UDP relay enabled by
-default. Use <code>udp-port</code> only if the native QUIC listener is on a separate port. For v6, use a <code>default</code>-mode server,
-a 12–255 byte PSK, and no <code>obfs</code> options. For v3, v4, and v6, set <code>udp-relay=true</code> to enable UDP.</li>
+<li class=""><strong>Snell supports <code>version=1</code> through <code>6</code>.</strong> v5 defaults to UDP relay and uses native UDP for QUIC v1/v2 when the route
+to the proxy supports UDP; a TCP-only underlay uses framed UDP over TCP. Use <code>udp-port</code> only for a separate native QUIC
+listener. v6 requires a 12–255 byte PSK and no <code>obfs</code>. Set <code>mode</code> on v6 only and match the server: <code>default</code> (also
+when omitted), <code>unshaped</code>, or <code>unsafe-raw</code> (unencrypted; use only if explicitly requested). For v3, v4, and v6, set
+<code>udp-relay=true</code> to enable UDP. Do not generate <code>reuse</code> or a custom <code>obfs-uri</code> for Surfboard.</li>
 <li class=""><strong>Listen ports (<code>http-listen</code>, <code>socks5-listen</code>) must be in 1025-65535.</strong></li>
 <li class=""><strong><code>RULE-SET,SYSTEM</code> and <code>RULE-SET,LAN</code> are NOT supported.</strong> <code>RULE-SET</code>/<code>DOMAIN-SET</code> accept remote <code>http(s)</code> URLs only; entries inside a <code>RULE-SET</code> file have no policy column.</li>
 <li class=""><strong>Logical rules (<code>AND</code>/<code>OR</code>/<code>NOT</code>)</strong>: sub-rules carry no policy; max nesting depth 16; <code>NOT</code> takes exactly one sub-rule. If any sub-rule is invalid, the whole rule is dropped (fail-closed).</li>
