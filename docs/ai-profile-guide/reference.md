@@ -326,10 +326,11 @@ ProxyAnyTLS = anytls, 192.0.2.1, 443, password=<PASSWORD>, sni=example.com
 | Parameter | Mandatory | Default | Note |
 |-----------|-----------|---------|------|
 | server, port | true | - | |
-| psk | true | - | `psk=` key or positional arg 4. |
-| `version` | false | `1` | 1-4; values >4 clamped to 4. |
-| `obfs`, `obfs-host`, `obfs-uri` | false | -, `cloudfront.net`, - | |
-| `udp-relay` | false | `false` | **Effective only with version>=3**; forced off on v1/v2. |
+| psk | true | - | `psk=` key or positional arg 4. For v6, 12–255 bytes. |
+| `version` | false | `1` | 1–6. v5 selects native UDP for QUIC v1/v2; v6 requires a `default`-mode v6 server. |
+| `obfs`, `obfs-host`, `obfs-uri` | false | -, `cloudfront.net`, - | v5 permits HTTP obfuscation on TCP; omit for v6. |
+| `udp-relay` | false | `true` for v5; `false` otherwise | Effective in v3 and later. |
+| `udp-port` | false | Server port | Optional v5 native QUIC UDP port, 1–65535. |
 
 ```ini
 ProxySnell = snell, 192.0.2.1, 443, psk=<PSK>, version=4, obfs=http, obfs-host=example.com, udp-relay=true
