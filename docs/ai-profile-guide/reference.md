@@ -328,7 +328,7 @@ ProxyAnyTLS = anytls, 192.0.2.1, 443, password=<PASSWORD>, sni=example.com
 | server, port | true | - | |
 | psk | true | - | `psk=` key or positional arg 4. For v6, 12–255 bytes. |
 | `version` | false | `1` | 1–6. v5 selects native UDP for QUIC v1/v2 on a UDP-capable path. |
-| `obfs`, `obfs-host` | false | Off, `cloudfront.net` | v1–v3: `http` or `tls`; v4–v5: `http`. Omit for v6. |
+| `obfs`, `obfs-host` | false | Off, `cloudfront.net` | v1–v3: `http` or `tls`. Official v4/v5 servers: `http` if enabled. Use `tls` for v4 only if the compatible server supports it (e.g. OpenSnell). Omit for v6. |
 | `udp-relay` | false | `true` for v5; `false` otherwise | Effective in v3 and later. |
 | `udp-port` | false | Server port | Optional v5 native QUIC UDP port, 1–65535. |
 | `mode` | false | `default` | v6 only; must match the server. `unshaped` retains encryption; `unsafe-raw` removes it. |

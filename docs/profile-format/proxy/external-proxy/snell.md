@@ -23,7 +23,7 @@ Name = snell, <server>, <port>, psk=<psk>[, version=<version>][, parameter=value
 | `udp-relay` | No | Surfboard defaults to `true` for v5 and `false` for other versions. Applies to v3 and later. |
 | `udp-port` | No | Overrides the server's native QUIC listener port in v5 (1–65535). Defaults to the main server port. |
 | `mode` | No | v6 only: `default`, `unshaped`, or `unsafe-raw`. Defaults to `default`. |
-| `obfs` | No | Use `http` or `tls` with v1–v3; use `http` with v4 and v5. With v5, it applies to the TCP transport. Omit with v6. |
+| `obfs` | No | Use `http` or `tls` with v1–v3. For official v4/v5 servers, use `http` if obfuscation is enabled. Surfboard also supports `tls` with compatible v4 servers such as OpenSnell. In v5, obfuscation applies to the TCP transport. Omit with v6. |
 | `obfs-host` | No | Hostname sent in the obfuscation handshake. Defaults to `cloudfront.net`. |
 | `underlying-proxy` | No | A proxy or proxy group used to reach the Snell server. See [Common Parameters](/docs/profile-format/proxy#common-parameters). |
 

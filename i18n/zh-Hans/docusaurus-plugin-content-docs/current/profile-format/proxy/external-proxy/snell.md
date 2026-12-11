@@ -23,7 +23,7 @@ Name = snell, <server>, <port>, psk=<psk>[, version=<version>][, parameter=value
 | `udp-relay` | 否 | Surfboard 在 v5 默认开启，其他版本默认关闭。适用于 v3 及以上。 |
 | `udp-port` | 否 | 指定 v5 原生 QUIC 的服务端 UDP 监听端口（1–65535）。默认与主端口相同。 |
 | `mode` | 否 | 仅支持 v6：`default`、`unshaped` 或 `unsafe-raw`，默认为 `default`。 |
-| `obfs` | 否 | v1–v3 可用 `http` 或 `tls`；v4 和 v5 使用 `http`。v5 的混淆仅用于 TCP 传输。v6 请省略。 |
+| `obfs` | 否 | v1–v3 可用 `http` 或 `tls`。使用官方 v4/v5 服务端时，如需混淆请选择 `http`。连接 OpenSnell 等兼容 v4 服务端时，Surfboard 也支持 `tls`。v5 的混淆仅用于 TCP 传输。v6 请省略。 |
 | `obfs-host` | 否 | 混淆握手使用的主机名，默认为 `cloudfront.net`。 |
 | `underlying-proxy` | 否 | 用来连接 Snell 服务端的代理或策略组。参见 [通用参数](/docs/profile-format/proxy#通用参数)。 |
 
