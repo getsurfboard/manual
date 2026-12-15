@@ -20,7 +20,7 @@ Name = snell, <server>, <port>, psk=<psk>[, version=<version>][, parameter=value
 | `server`、`port` | 是 | 服务端的域名或 IP 地址，以及端口（1–65535）。 |
 | `psk` | 是 | 与服务端一致的非空预共享密钥。Snell v6 要求 12–255 字节。旧配置也可在第四个字段直接填写密钥。 |
 | `version` | 否 | 1–6，默认为 1。建议明确填写服务端支持的版本。 |
-| `udp-relay` | 否 | Surfboard 在 v5 默认开启，其他版本默认关闭。适用于 v3 及以上。 |
+| `udp-relay` | 否 | Surfboard 在 v5 和 v6 默认开启，其他版本默认关闭。适用于 v3 及以上。 |
 | `udp-port` | 否 | 指定 v5 原生 QUIC 的服务端 UDP 监听端口（1–65535）。默认与主端口相同。 |
 | `mode` | 否 | 仅支持 v6：`default`、`unshaped` 或 `unsafe-raw`，默认为 `default`。 |
 | `obfs` | 否 | v1–v3 可用 `http` 或 `tls`。使用官方 v4/v5 服务端时，如需混淆请选择 `http`。连接 OpenSnell 等兼容 v4 服务端时，Surfboard 也支持 `tls`。v5 的混淆仅用于 TCP 传输。v6 请省略。 |
@@ -31,8 +31,9 @@ Surge 还支持配置 `reuse` 和自定义 HTTP `obfs-uri`。Surfboard 不应用
 
 ## UDP 转发与 Snell v5
 
-Surge 在 v3 及以上自动开启 UDP 转发。Surfboard 的 v3、v4 和 v6 需要配置 `udp-relay=true` 才开启；
-v5 可用 `udp-relay=false` 关闭。
+Surge 在 v3 及以上自动开启 UDP 转发。Surfboard 在 v5 和 v6 默认开启，可用 `udp-relay=false` 关闭，
+但应用中的「强制开启 UDP 转发」会覆盖此设置。
+v3 和 v4 需要配置 `udp-relay=true` 才开启。
 
 Surfboard 根据 Initial 数据报识别 QUIC v1/v2，能经 UDP 到达服务端时自动使用 Snell v5 的原生 UDP 监听端口。
 其他 UDP 流量，以及经过仅支持 TCP 的下层代理时的所有 UDP 流量，都走 TCP 隧道。
@@ -70,7 +71,7 @@ ProxySnellObfs = snell, 192.0.2.1, 443, psk=yourpsk, version=2, obfs=http, obfs-
 ProxySnellV5 = snell, 192.0.2.1, 443, psk=replace-with-your-snell-v5-psk, version=5
 
 # 默认模式的 Snell v6
-ProxySnellV6 = snell, 192.0.2.1, 443, psk=replace-with-your-snell-v6-psk, version=6, udp-relay=true
+ProxySnellV6 = snell, 192.0.2.1, 443, psk=replace-with-your-snell-v6-psk, version=6
 
 # 保留加密、不做流量整形的 Snell v6
 ProxySnellV6Unshaped = snell, 192.0.2.1, 443, psk=replace-with-your-snell-v6-psk, version=6, mode=unshaped

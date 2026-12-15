@@ -20,7 +20,7 @@ Name = snell, <server>, <port>, psk=<psk>[, version=<version>][, parameter=value
 | `server`, `port` | Yes | A hostname or IP address and port (1–65535). |
 | `psk` | Yes | The nonempty pre-shared key configured on the server. Snell v6 requires 12–255 bytes. Legacy profiles may use the key as the fourth field. |
 | `version` | No | 1–6; defaults to 1. Set it explicitly to the version supported by the server. |
-| `udp-relay` | No | Surfboard defaults to `true` for v5 and `false` for other versions. Applies to v3 and later. |
+| `udp-relay` | No | Surfboard defaults to `true` for v5 and v6 and `false` for other versions. Applies to v3 and later. |
 | `udp-port` | No | Overrides the server's native QUIC listener port in v5 (1–65535). Defaults to the main server port. |
 | `mode` | No | v6 only: `default`, `unshaped`, or `unsafe-raw`. Defaults to `default`. |
 | `obfs` | No | Use `http` or `tls` with v1–v3. For official v4/v5 servers, use `http` if obfuscation is enabled. Surfboard also supports `tls` with compatible v4 servers such as OpenSnell. In v5, obfuscation applies to the TCP transport. Omit with v6. |
@@ -32,8 +32,9 @@ its HTTP obfuscation uses `/`.
 
 ## UDP relay and Snell v5
 
-Surge automatically enables UDP relay for v3 and later. In Surfboard, set `udp-relay=true` for
-v3, v4, and v6 if you need UDP. Set `udp-relay=false` to turn it off for v5.
+Surge automatically enables UDP relay for v3 and later. Surfboard enables it by default for v5
+and v6. Set `udp-relay=false` to turn it off unless **Force UDP relay** is enabled in the app.
+Set `udp-relay=true` to enable it on v3 and v4.
 
 Surfboard detects QUIC v1/v2 from the Initial datagram and automatically uses the Snell v5 native
 UDP listener when the route to the server supports UDP. Other UDP traffic, or any UDP traffic
@@ -73,7 +74,7 @@ ProxySnellObfs = snell, 192.0.2.1, 443, psk=yourpsk, version=2, obfs=http, obfs-
 ProxySnellV5 = snell, 192.0.2.1, 443, psk=replace-with-your-snell-v5-psk, version=5
 
 # Snell v6 in default mode
-ProxySnellV6 = snell, 192.0.2.1, 443, psk=replace-with-your-snell-v6-psk, version=6, udp-relay=true
+ProxySnellV6 = snell, 192.0.2.1, 443, psk=replace-with-your-snell-v6-psk, version=6
 
 # Snell v6 with encryption and no traffic shaping
 ProxySnellV6Unshaped = snell, 192.0.2.1, 443, psk=replace-with-your-snell-v6-psk, version=6, mode=unshaped
