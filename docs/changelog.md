@@ -4,6 +4,28 @@ sidebar_position: 5
 
 # ChangeLog
 
+### mobile-2.38.0
+
+**Compatibility: Android 7.0 or later is required.**
+
+- **New Features**
+  - Support Snell v5 and v6, with UDP relay enabled by default for Snell v6.
+  - Show destination regions in Recent Requests and filter requests by region.
+  - Support IPinfo GeoIP databases.
+  - Show the active upstream proxy node in proxy details.
+- **UI & Theme**
+  - Improve background blur rendering performance.
+- **Fixes**
+  - Fix stale subnet routes after network changes.
+  - Fix duplicate scrollbars in Recent Requests.
+  - Fix unintended autocomplete selections in the profile editor.
+- **Improvements**
+  - Keep VPN and USB hotspot services running when Android reclaims the app's UI process.
+  - Improve app startup and VPN connection speed.
+  - Reduce VPN memory usage, background overhead, and APK size.
+  - Improve Snell syntax highlighting and autocomplete in both native and Explorer web editors.
+  - Allow recovery of drafts when external profile edits fail to save.
+
 ### tv-1.3.0
 
 **Compatibility: Android 7.0 or later is required.**
