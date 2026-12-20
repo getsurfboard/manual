@@ -4,6 +4,26 @@ sidebar_position: 5
 
 # ChangeLog
 
+### tv-1.3.0
+
+**Compatibility: Android 7.0 or later is required.**
+
+- **New Features**
+  - Add per-app split tunneling to choose which apps use or bypass the VPN.
+  - Support Snell v5 and v6, with UDP relay enabled by default for Snell v6.
+  - Support IPinfo GeoIP databases.
+- **UI & Theme**
+  - Redesign the dashboard with real-time network speeds, a 30-second speed chart, and session traffic statistics.
+  - Redesign the Profiles, Proxies, and Tools screens and common dialogs for easier remote control navigation.
+- **Fixes**
+  - Fix incorrect page height in the built-in browser.
+  - Fix stale subnet routes after network changes.
+- **Improvements**
+  - Keep VPN connections active when Android reclaims the app's UI process.
+  - Improve startup, screen transitions, list scrolling, and latency test updates.
+  - Reduce VPN memory usage, background overhead, and APK size.
+  - Improve Snell syntax highlighting and autocomplete in the Explorer web editor.
+
 ### tv-1.2.0
 
 **Compatibility: Android 7.0 or later is required.**
