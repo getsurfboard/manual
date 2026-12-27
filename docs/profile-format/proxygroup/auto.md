@@ -6,6 +6,8 @@ sidebar_position: 1
 
 The `url-test` group type automatically selects the proxy with the lowest latency by periodically testing a specified URL.
 
+Surfboard treats Surge `smart` groups as `url-test` groups. When importing or updating a `smart` group, Surfboard ignores `policy-priority` and keeps the members in their original order. Priority weights do not affect proxy selection.
+
 After the VPN starts, an `HTTP HEAD` request is sent to the test URL. The latency is recorded when a successful response is received.
 
 The proxy with the lowest latency is selected for the group. The test runs at regular intervals to ensure the best connection is always used.

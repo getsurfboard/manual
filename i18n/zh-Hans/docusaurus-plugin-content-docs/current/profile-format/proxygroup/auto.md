@@ -6,6 +6,8 @@ sidebar_position: 1
 
 `url-test` 组类型通过定期测试指定的 URL，自动选择延迟最低的代理。
 
+Surfboard 将 Surge 的 `smart` 组按 `url-test` 处理。导入或更新配置时，Surfboard 会忽略 `smart` 组中的 `policy-priority` 参数，保留原有节点及其顺序。优先级系数不参与节点选择。
+
 VPN 启动后，系统会向测试 URL 发送一个 `HTTP HEAD` 请求。收到成功响应时记录延迟。
 
 延迟最低的代理将被选为该组的活动策略。测试会定期运行，以确保始终使用最佳连接。

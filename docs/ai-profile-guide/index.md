@@ -187,6 +187,7 @@ Frequent generation mistakes. Check every output against this list.
 - **`hysteria2://` share links support `obfs=salamander`/`obfs=gecko` with `obfs-password`**; any other `obfs` value, or `obfs` without `obfs-password`, is rejected. In conf lines use the equivalent `salamander-password` / `gecko-password` parameters.
 - **Legacy SS stream ciphers** (`rc4`, `aes-*-cfb`, `chacha20`, …) only work in debug builds. Prefer AEAD methods in generated profiles.
 - **`evaluate-before-use` and `icon-url` group parameters are silently ignored** — do not rely on them.
+- **`smart` uses `url-test` selection.** Surfboard ignores `policy-priority` in `smart` groups. Omit it from new Surfboard profiles.
 
 ## Self-Validation Checklist
 

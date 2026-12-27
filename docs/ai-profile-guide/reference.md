@@ -391,6 +391,8 @@ Types: `select`, `url-test` (alias: `smart`), `fallback`, `load-balance`, `subne
 
 `evaluate-before-use` and `icon-url` are parsed but **silently ignored**.
 
+Only `smart` groups accept Surge's `policy-priority` parameter. Surfboard ignores the weights, preserves member order, and uses `url-test` selection. You can keep the parameter in a shared Surge profile.
+
 ### Type-Specific Parameters
 
 | Type | Parameters | Defaults |
