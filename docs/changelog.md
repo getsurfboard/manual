@@ -4,6 +4,19 @@ sidebar_position: 5
 
 # ChangeLog
 
+### mobile-2.38.1
+
+- **UI & Theme**
+  - Switch between horizontal tabs and vertical groups on the Proxies screen.
+- **Fixes**
+  - Fix stale checkmarks and Public IP card data after switching nodes while connected to the VPN.
+  - Ignore `policy-priority` in Surge `smart` groups to avoid treating it as a proxy name. Node selection still uses `url-test`.
+  - Fix a crash when handling UDP traffic after reconnecting the VPN.
+  - Fix crashes when leaving Profiles during a refresh or sending the app to the background on some devices.
+- **Improvements**
+  - Speed up cold starts, shorten the splash animation, and reduce stutter when IP widgets refresh.
+  - Improve app search in Bypass config and refresh large proxy lists more smoothly during latency tests.
+
 ### mobile-2.38.0
 
 **Compatibility: Android 7.0 or later is required.**
