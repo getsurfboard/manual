@@ -4,6 +4,13 @@ sidebar_position: 5
 
 # ChangeLog
 
+### mobile-2.38.2
+
+- **Fixes**
+  - Fix an issue on Android 13 that could prevent the VPN from starting again after it was turned off.
+  - Fix an issue where proxies could remain unreachable after a temporary encrypted DNS lookup failure.
+  - Fix a crash when switching apps while viewing a large proxy group.
+
 ### mobile-2.38.1
 
 - **UI & Theme**
