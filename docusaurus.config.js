@@ -58,6 +58,7 @@ const config = {
     ]
   ],
   plugins: [
+    require.resolve('./scripts/ai-profile-markdown'),
     [
       '@docusaurus/plugin-pwa',
       {

@@ -4,35 +4,51 @@ sidebar_position: 1
 
 # Profile Syntax Reference
 
-> **Audience: AI assistants.** Complete, self-contained syntax tables for generating Surfboard profiles. Distilled from the parser source code (`surfboard-core/profile/`); if a construct is not listed here, it is not supported.
+> **Audience: AI assistants.** The [generation guide](./index.md) links to smaller Markdown files by topic. Use this page for a complete syntax review. Check the target app version before using recent features.
 >
 > Maintainers: keep this page in sync with both the source code and the per-topic pages under [Profile Format](/docs/profile-format/overview).
 
 ## File Structure
 
-- Surge-style INI. Comments: `#`, `;`, `//` (whole-line or trailing).
+Examples on this page are syntax snippets. Replace sample addresses, policy names, URLs and credentials with the user's values. If anything is missing, return a template and mark the incomplete lines with `# TODO`.
+
+- Surge-style INI. Comments: `#`, `;`, `//`. Put a space before a trailing comment.
 - Key/value separator: `=`. Parameter separator: `,`. Values may be wrapped in single or double quotes (required when a value contains `,`, `;` or spaces).
 - Recognized sections (exact spelling, others silently ignored): `[General]`, `[Host]`, `[Proxy]`, `[Proxy Group]`, `[Rule]`, `[Panel]`, `[WireGuard <name>]`.
 - Optional first line (managed subscription header):
 
 ```ini
 #!MANAGED-CONFIG https://example.com/profile.conf interval=86400 strict=false
+# TODO: replace the subscription URL
 ```
 
 | Parameter | Default | Note |
 |-----------|---------|------|
-| `interval` | - | Auto-update interval in seconds. |
-| `strict` | - | Parsed but ignored. |
+| `interval` | `86400` | Auto-update interval in seconds. Allow at least 900 seconds for background scheduling. |
+| `strict` | `false` | Parsed but ignored. |
 
 Canonical doc: [Managed Config](/docs/profile-format/managed_config)
 
 ## Remote profile includes
+
+Choose the directive by the format of the remote file:
+
+| Remote content | Use | Policy source |
+|----------------|-----|---------------|
+| Whole profile to keep updated | `#!MANAGED-CONFIG` on the first line | The subscription supplies the profile. |
+| One section from a profile | `#!include` inside that section | Included rules keep their own policies. |
+| Named proxy lines or a profile with `[Proxy]` | `policy-path` in a group | Adds nodes to the group. |
+| One domain per line | `DOMAIN-SET` in `[Rule]` | The local rule supplies the policy. |
+| Rule lines without policies | `RULE-SET` in `[Rule]` | The local rule supplies the policy. |
+
+Surfboard can import a Base64 subscription of supported share links separately. Convert it to named proxy lines before using it with `policy-path`. For example, `policy-path=https://example.com/nodes.txt, policy-regex-filter=HK` adds matching nodes. Replace the URL and check the result is nonempty.
 
 Write `#!include <absolute HTTP(S) URL>[, <absolute HTTP(S) URL> ...]` on its own line inside a supported section:
 
 ```ini
 [Rule]
 DOMAIN,internal.example.com,DIRECT
+# TODO: supply a profile whose [Rule] section ends with FINAL
 #!include https://example.com/upstream.conf
 ```
 
@@ -42,6 +58,8 @@ DOMAIN,internal.example.com,DIRECT
 - `[WireGuard *]` selects all named `[WireGuard <name>]` sections. Duplicate names between included files or with locally declared sections are errors.
 - The upstream managed `interval` in seconds sets the refresh age (default 86400). The main profile retains the include directives.
 
+For `RULE-SET`, `DOMAIN-SET` and `policy-path`, set `update-interval` in seconds to request background refresh. Without it, a standalone profile refreshes stale lists on demand after 24 hours. Profiles with includes also schedule their otherwise unscheduled lists at 24 hours. The background worker checks at most every 15 minutes on its periodic schedule; a running VPN keeps its startup configuration. Failed updates retain the last valid copy.
+
 Canonical doc: [Remote profile includes](/docs/profile-format/include)
 
 ## [General]
@@ -50,36 +68,49 @@ All keys optional.
 
 | Key | Value | Default | Note |
 |-----|-------|---------|------|
-| `ipv6` | `true`/`false` | `true` | Enable IPv6 support. |
+| `ipv6` | `true`/`false` | `false` | Enable IPv6 when the app follows the profile. An app-level override takes precedence. |
 | `dns-server` | Comma-separated list | - | Items: `system`, IPv4, `IPv4:port`, bare IPv6, `[IPv6]:port`. |
-| `encrypted-dns-server` | Comma-separated URLs | - | Schemes: `https://` (DoH, 443), `h3://` (DoH3, 443), `quic://` (DoQ, 853), `tls://` (DoT, 853), `tcp://` (plain DNS/TCP, 53; host[:port] only). `off` disables. Multiple servers are raced in parallel. Traditional `dns-server` is only used to resolve these hostnames. |
+| `encrypted-dns-server` | Comma-separated URLs or `off` | - | Servers are queried in parallel. `off` disables the entire global list, including legacy `doh-server` entries. See the URL formats below. |
 | `encrypted-dns-skip-cert-verification` | `true`/`false` | `false` | Skip certificate verification for encrypted DNS. Insecure; testing only. |
 | `doh-server` | Comma-separated `https://` URLs | - | **Legacy** alias of `encrypted-dns-server`, merged in memory at parse time. |
-| `http-listen` | `IP:port` | - | Port MUST be 1025-65535. |
-| `socks5-listen` | `IP:port` | - | Port MUST be 1025-65535. |
-| `skip-proxy` | Comma-separated list | - | Items: IP, `IP/prefix`, `localhost`, wildcard (`*.local`), plain domain. Bypasses proxying. |
+| `http-listen` | `IPv4:port` | - | Ports 1025–65535. For device-only access, use `127.0.0.1` and check the app's LAN sharing override: it can change both listeners to `0.0.0.0` and replace their ports. |
+| `socks5-listen` | `IPv4:port` | - | Same restrictions as `http-listen`. Invalid listeners are ignored. |
+| `skip-proxy` | Comma-separated list | - | IP, `IP/prefix`, `localhost`, wildcard (`*.local`), or exact domain. Matches go `DIRECT` before `[Rule]` evaluation. |
 | `proxy-test-url` | URL | `http://www.gstatic.com/generate_204` | **MUST be `http://`.** |
 | `internet-test-url` | URL | `http://www.gstatic.cn/generate_204` | **MUST be `http://`.** |
 | `test-timeout` | Integer seconds | `5` | Connectivity test timeout. |
 | `always-real-ip` | Comma-separated domains/wildcards | - | Stored verbatim; bypasses fake-IP. |
-| `udp-policy-not-supported-behaviour` | `DIRECT`/`REJECT` | `REJECT` | Fallback for UDP routed to a proxy without UDP relay. |
+| `udp-policy-not-supported-behaviour` | `DIRECT`/`REJECT` | `REJECT` | Fallback when the selected chain cannot relay UDP. `DIRECT` allows unproxied traffic. In Rule-based mode, `block-quic` is checked first. If `FINAL` selects a chain without UDP support, reserved destinations such as `192.168.0.0/16` go direct instead of using the fallback. |
+
+**DNS URLs** for `encrypted-dns-server` and `[Host]` `server:` overrides:
+
+| Scheme | Transport | Default port | Example |
+|--------|-----------|--------------|---------|
+| `https://` | DoH | 443 | `https://dns.example.com/dns-query` |
+| `h3://` | DoH over HTTP/3 | 443 | `h3://dns.example.com/dns-query` |
+| `quic://` | DoQ | 853 | `quic://dns.example.com` |
+| `tls://` | DoT | 853 | `tls://dns.example.com:853` |
+| `tcp://` | Plain DNS over TCP (unencrypted) | 53 | `tcp://192.0.2.53:53` |
+
+Only `https://` and `h3://` accept a custom path. Omit user information, query strings and fragments. Invalid global URLs are ignored. An encrypted DNS override in app settings takes precedence over the profile's global list.
+
+Surfboard connects to these upstreams directly. To resolve an upstream hostname, it first checks `[Host]` for an IP mapping, following aliases. If no address is mapped, it uses the underlying network's system resolver. The profile's `dns-server` setting does not control this lookup.
 
 ```ini
 [General]
-dns-server = system, 223.5.5.5, [2001:db8::1]:53
-encrypted-dns-server = https://1.1.1.1/dns-query, tls://1.1.1.1:853
-skip-proxy = 192.168.0.0/16, localhost, *.local, example.com
+dns-server = system
+encrypted-dns-server = https://dns.example.com/dns-query, tls://dns.example.com:853  # TODO: set DNS upstreams
+skip-proxy = 192.168.0.0/16, localhost, *.local
 proxy-test-url = http://www.gstatic.com/generate_204
 test-timeout = 5
-udp-policy-not-supported-behaviour = DIRECT
-ipv6 = true
+udp-policy-not-supported-behaviour = REJECT
 ```
 
-Canonical docs: [General](/docs/profile-format/general/dns_server)
+Canonical docs: [DNS servers](/docs/profile-format/general/dns_server) · [Encrypted DNS](/docs/profile-format/general/encrypted_dns_server) · [IPv6](/docs/profile-format/general/ipv6)
 
 ## [Proxy]
 
-Line format:
+Line format for server-based nodes (integer port 1–65535):
 
 ```ini
 {name} = {protocol}, {server}, {port}, [positional args...,] key=value, ...
@@ -89,21 +120,21 @@ Protocol keywords: `direct`, `reject`, `reject-tinygif`, `http`, `https`, `h2-co
 
 ### Common Parameters
 
-Valid on all protocols except `direct`/`reject`/`wireguard` (which support only `block-quic`).
+Check the protocol table for UDP support. Of the options below, `direct` and `wireguard` accept only `block-quic`; `reject` and `reject-tinygif` take none.
 
 | Parameter | Value | Default | Note |
 |-----------|-------|---------|------|
 | `udp-relay` | `true`/`false` | Per protocol (see tables) | Enables UDP forwarding. |
-| `underlying-proxy` | Proxy or group name | - | Chain: connect through another proxy. Reference must exist; cycles rejected. |
-| `block-quic` | `off`/`on`/`auto` | `auto` (`off` for `direct`) | Per-node QUIC (UDP/443) blocking. |
+| `underlying-proxy` | Proxy or group name | - | Reference a named `[Proxy]` or `[Proxy Group]` entry. A node supplied only by `policy-path` cannot be referenced directly here; use its group. Avoid cycles, including through groups. |
+| `block-quic` | `off`/`on`/`auto` | `auto` (`off` for `direct`) | In Rule-based mode, `on` blocks UDP/443; `auto` blocks it only if the chain cannot relay UDP. `off` leaves ordinary UDP fallback in effect. |
 
 TLS parameters, valid on TLS-capable protocols (`https`, `h2-connect`, `socks5-tls`, `vmess`+`tls`, `vless`+`tls`, `trojan`, `hysteria2`, `tuic-v5`, `anytls`):
 
 | Parameter | Value | Note |
 |-----------|-------|------|
-| `skip-cert-verify` | `true`/`false` | Skip certificate validation. |
-| `sni` | Domain, or `off` | `sni=off` disables SNI entirely. Invalid values discarded. |
-| `server-cert-fingerprint-sha256` | 64-char hex, comma-separated list | Certificate pinning. |
+| `skip-cert-verify` | `true`/`false` | Keep verification enabled by default. Setting this to `true` disables certificate checks. |
+| `sni` | Server name | Use the server-provided name. `sni=off` is protocol-specific: VMess, Trojan, HTTP(S), SOCKS5 variants, Hysteria2, TUIC and AnyTLS clear the explicit override, so a default name may still be used. |
+| `server-cert-fingerprint-sha256` | 64 hex digits per fingerprint | For multiple pins, quote the comma-separated list without spaces. |
 
 ### direct / reject
 
@@ -142,7 +173,7 @@ ProxySOCKS5 = socks5, 192.0.2.1, 1080, udp-relay=true
 | Parameter | Default | Note |
 |-----------|---------|------|
 | `username`, `password` | Omitted | Supply both for Basic auth. Named values take precedence over credentials after the port. |
-| `headers` | Empty | Quote the semicolon-separated `Name:Value` list. Supports `<random-string(n)>` and `<random-string(min-max)>` per CONNECT. |
+| `headers` | Empty | Quote the semicolon-separated `Name:Value` list. Supports `<random-string(n)>` and `<random-string(min-max)>` per CONNECT. Reserved headers such as `Host` and `Proxy-Authorization` cause import errors. |
 | `max-streams` | `3` | Positive integer limiting concurrent tunnels per connection. |
 | `udp-relay` | `false` | Enable only when the server supports HTTP/2 CONNECT-UDP on the standard MASQUE UDP path. An underlying proxy carries TCP. |
 
@@ -156,17 +187,17 @@ ProxyH2 = h2-connect, proxy.example, 443, username=user, password=example-passwo
 |-----------|-----------|---------|------|
 | server, port | true | - | |
 | encrypt-method | true | - | `encrypt-method=` key or positional arg 4. See method list below. |
-| password | true | - | `password=` key or positional arg 5. SS2022: base64, 16 bytes (aes-128) / 32 bytes (aes-256). |
+| password | true | - | `password=` key or positional arg 5. For SS2022 the first Base64 key must decode to 16 bytes (AES-128) or 32 bytes (AES-256). Keep any additional colon-separated identity components. |
 | `udp-relay` | false | `false` | |
 | `obfs` | false | - | `tls` or `http`. |
 | `obfs-host` | false | `cloudfront.net` | Only when obfs set. |
 | `obfs-uri` | false | `/` | Only when obfs set. |
 
-Encrypt methods: `aes-128-gcm`, `aes-192-gcm`, `aes-256-gcm`, `chacha20-ietf-poly1305`, `xchacha20-ietf-poly1305`, `2022-blake3-aes-128-gcm`, `2022-blake3-aes-256-gcm`, `none`. Legacy stream ciphers (`rc4`, `rc4-md5`, `aes-*-cfb`, `aes-*-ctr`, `bf-cfb`, `camellia-*-cfb`, `salsa20`, `chacha20`, `chacha20-ietf`) are accepted **in debug builds only** — never generate them.
+Encrypt methods: `aes-128-gcm`, `aes-192-gcm`, `aes-256-gcm`, `chacha20-ietf-poly1305`, `xchacha20-ietf-poly1305`, `2022-blake3-aes-128-gcm`, `2022-blake3-aes-256-gcm`, `none`. The parser also accepts deprecated stream ciphers (`rc4`, `rc4-md5`, `aes-*-cfb`, `aes-*-ctr`, `bf-cfb`, `camellia-*-cfb`, `salsa20`, `chacha20`, `chacha20-ietf`). Prefer server-supported AEAD methods for new nodes. Never silently change an existing node's method.
 
 ```ini
-ProxySS = ss, 192.0.2.1, 8000, encrypt-method=chacha20-ietf-poly1305, password=<PASSWORD>, udp-relay=true, obfs=tls, obfs-host=example.com
-ProxySS2022 = ss, 192.0.2.1, 8000, encrypt-method=2022-blake3-aes-256-gcm, password=<BASE64-32-BYTES>
+ProxySS = ss, 192.0.2.1, 8000, encrypt-method=chacha20-ietf-poly1305, password=<PASSWORD>, udp-relay=true, obfs=tls, obfs-host=example.com  # TODO: set server and password
+ProxySS2022 = ss, 192.0.2.1, 8000, encrypt-method=2022-blake3-aes-256-gcm, password=<BASE64-32-BYTES>  # TODO: set server and key
 ```
 
 ### vmess
@@ -178,14 +209,14 @@ ProxySS2022 = ss, 192.0.2.1, 8000, encrypt-method=2022-blake3-aes-256-gcm, passw
 | `tls` | false | `false` | |
 | `ws` | false | `false` | WebSocket transport. |
 | `ws-path` | false | `/` | |
-| `ws-headers` | false | - | Format: `Key:Value|Key2:Value2`. |
+| `ws-headers` | false | - | Format: `Key:Value\|Key2:Value2`. VMess and Trojan require exactly one colon per header. |
 | `vmess-aead` | false | `true` | |
 | `encrypt-method` | false | `aes-128-gcm` | `aes-128-gcm` or `chacha20-ietf-poly1305`. |
 | `udp-relay` | false | `false` | |
 | TLS params | false | - | When `tls=true` and `sni` empty, SNI falls back to `Host` in `ws-headers`. |
 
 ```ini
-ProxyVMess = vmess, 192.0.2.1, 443, username=<UUID>, ws=true, tls=true, ws-path=/v2, ws-headers=Host:cdn.example.com
+ProxyVMess = vmess, 192.0.2.1, 443, username=<UUID>, ws=true, tls=true, ws-path=/v2, ws-headers=Host:cdn.example.com|X-Test:demo  # TODO: set server, UUID and headers
 ```
 
 ### vless
@@ -201,7 +232,7 @@ Quote names containing `=` or commas and values containing commas. Escape litera
 | `sni` | `server hostname` | TLS/REALITY server name; off disables ordinary TLS SNI |
 | `skip-cert-verify` | `false` | Skip ordinary TLS certificate verification |
 | `server-cert-verify-name` | `SNI/hostname` | Verify the certificate against this name independently of SNI |
-| `server-cert-fingerprint-sha256` | `unset` | 64 hexadecimal digits; pins the leaf certificate instead of system trust |
+| `server-cert-fingerprint-sha256` | `unset` | One or more SHA-256 fingerprints in the common format; pins the leaf certificate |
 | `alpn` | `transport default` | Protocol list; quote multiple entries, for example alpn="h2,http/1.1" |
 | `flow` | `unset` | xtls-rprx-vision or xtls-rprx-vision-udp443; both use block-quic for UDP/443 |
 | `reality-public-key` | `unset` | 32-byte server public key in standard or URL-safe Base64, padding optional; enables REALITY |
@@ -257,7 +288,9 @@ Quote names containing `=` or commas and values containing commas. Escape litera
 | gRPC | TLS, REALITY | Unsupported |
 | XHTTP | none, TLS, REALITY | Encryption required |
 
-Only one transport selector may be true. REALITY implies secure transport and requires a matching server name. Old REALITY servers have automatic ML-KEM compatibility retry; do not generate an extra fallback parameter or disable authentication. Encryption is independent of TLS and must be copied from the server. Validate the complete Encryption string; never invent credentials. Vision on non-RAW transports requires Encryption; gRPC never supports Vision. Both Vision flow spellings defer UDP/443 blocking to block-quic. XHTTP HTTP/3 requires UDP-capable underlying transport. Unknown server-only XHTTP link fields are ignored; downloadSettings is rejected. The complete protocol reference and examples are in [VLESS](/docs/profile-format/proxy/external-proxy/vless).
+Enable at most one of `ws`, `grpc` and `xhttp`. With none enabled, the transport defaults to RAW/TCP.
+
+REALITY implies secure transport and requires a matching server name. Old REALITY servers have automatic ML-KEM compatibility retry; do not generate an extra fallback parameter or disable authentication. Encryption is independent of TLS and must be copied from the server. Validate the complete Encryption string; never invent credentials. Vision on non-RAW transports requires Encryption; gRPC never supports Vision. Both Vision flow spellings defer UDP/443 blocking to block-quic. XHTTP HTTP/3 requires UDP-capable underlying transport. Unknown server-only XHTTP link fields are ignored; downloadSettings is rejected. The complete protocol reference and examples are in [VLESS](/docs/profile-format/proxy/external-proxy/vless).
 
 ### trojan
 
@@ -270,7 +303,7 @@ Only one transport selector may be true. REALITY implies secure transport and re
 | TLS params | false | - | Trojan is always TLS. |
 
 ```ini
-ProxyTrojan = trojan, 192.0.2.1, 443, password=<PASSWORD>, sni=example.com, ws=true, ws-path=/ws
+ProxyTrojan = trojan, 192.0.2.1, 443, password=<PASSWORD>, sni=example.com, ws=true, ws-path=/ws  # TODO: set server and password
 ```
 
 ### hysteria2
@@ -288,7 +321,7 @@ ProxyTrojan = trojan, 192.0.2.1, 443, password=<PASSWORD>, sni=example.com, ws=t
 | TLS params | false | - | |
 
 ```ini
-ProxyHysteria2 = hysteria2, 192.0.2.1, 443, password=<PASSWORD>, port-hopping="1234;5000-6000", port-hopping-interval=30, sni=example.com
+ProxyHysteria2 = hysteria2, 192.0.2.1, 443, password=<PASSWORD>, port-hopping="1234;5000-6000", port-hopping-interval=30, sni=example.com  # TODO: set server and password
 ```
 
 ### tuic-v5
@@ -304,7 +337,7 @@ ProxyHysteria2 = hysteria2, 192.0.2.1, 443, password=<PASSWORD>, port-hopping="1
 | TLS params | false | - | |
 
 ```ini
-ProxyTuic = tuic-v5, 192.0.2.1, 443, uuid=<UUID>, password=<PASSWORD>, alpn=h3
+ProxyTuic = tuic-v5, 192.0.2.1, 443, uuid=<UUID>, password=<PASSWORD>, alpn=h3  # TODO: set server, UUID and password
 ```
 
 ### anytls
@@ -318,7 +351,7 @@ ProxyTuic = tuic-v5, 192.0.2.1, 443, uuid=<UUID>, password=<PASSWORD>, alpn=h3
 | TLS params | false | - | |
 
 ```ini
-ProxyAnyTLS = anytls, 192.0.2.1, 443, password=<PASSWORD>, sni=example.com
+ProxyAnyTLS = anytls, 192.0.2.1, 443, password=<PASSWORD>, sni=example.com  # TODO: set server and password
 ```
 
 ### snell
@@ -327,16 +360,16 @@ ProxyAnyTLS = anytls, 192.0.2.1, 443, password=<PASSWORD>, sni=example.com
 |-----------|-----------|---------|------|
 | server, port | true | - | |
 | psk | true | - | `psk=` key or positional arg 4. For v6, 12–255 bytes. |
-| `version` | false | `1` | 1–6. v5 selects native UDP for QUIC v1/v2 on a UDP-capable path. |
+| `version` | false | `1` | Generate 1–6 only. Higher values fall back to v4. v5 selects native UDP for QUIC v1/v2 on a UDP-capable path. |
 | `obfs`, `obfs-host` | false | Off, `cloudfront.net` | v1–v3: `http` or `tls`. Official v4/v5 servers: `http` if enabled. Use `tls` for v4 only if the compatible server supports it (e.g. OpenSnell). Omit for v6. |
 | `udp-relay` | false | `true` for v5 and v6; `false` otherwise | Effective in v3 and later. |
 | `udp-port` | false | Server port | Optional v5 native QUIC UDP port, 1–65535. |
 | `mode` | false | `default` | v6 only; must match the server. `unshaped` retains encryption; `unsafe-raw` removes it. |
 
-Omit `reuse` and custom `obfs-uri` from Surfboard Snell policies.
+Omit `reuse` and custom `obfs-uri` from Surfboard Snell policies. With v5, a TCP-only underlay carries framed UDP over TCP. The app can force UDP relay even when `udp-relay=false`. Use v6 `unsafe-raw` only if the user explicitly requests unencrypted transport.
 
 ```ini
-ProxySnell = snell, 192.0.2.1, 443, psk=<PSK>, version=4, obfs=http, obfs-host=example.com, udp-relay=true
+ProxySnell = snell, 192.0.2.1, 443, psk=<PSK>, version=4, obfs=http, obfs-host=example.com, udp-relay=true  # TODO: set server and PSK
 ```
 
 ### wireguard
@@ -344,14 +377,14 @@ ProxySnell = snell, 192.0.2.1, 443, psk=<PSK>, version=4, obfs=http, obfs-host=e
 `[Proxy]` line only references a `[WireGuard <name>]` section:
 
 ```ini
+[Proxy]
 ProxyWG = wireguard, section-name = HomeServer
 
 [WireGuard HomeServer]
-private-key = <BASE64>
+private-key = <BASE64>  # TODO: insert the client private key locally
 self-ip = 192.0.2.2
-dns-server = 1.1.1.1
 mtu = 1280
-peer = (public-key = <BASE64>, preshared-key = <BASE64>, allowed-ips = "0.0.0.0/0, ::/0", endpoint = example.com:51820, keepalive = 25)
+peer = (public-key = <BASE64>, allowed-ips = "0.0.0.0/0, ::/0", endpoint = example.com:51820, keepalive = 25)  # TODO: set peer public key and endpoint
 ```
 
 | Key | Mandatory | Default | Note |
@@ -375,44 +408,44 @@ Line format:
 {name} = {type}, member1, member2, ..., key=value, ...
 ```
 
-Types: `select`, `url-test` (alias: `smart`), `fallback`, `load-balance`, `subnet`, `ssid`. Members are proxy names, group names, or built-in policies.
+Types: `select`, `url-test` (alias: `smart`), `fallback`, `load-balance`, `subnet`, `ssid`. Members are proxy names, group names, or built-in policies. Every group must have at least one member after expansion and filtering.
 
 ### Common Parameters
 
 | Parameter | Value | Default | Note |
 |-----------|-------|---------|------|
-| `policy-path` | URL | - | Remote proxy list (parsed as `[Proxy]` lines); members merged into the group. |
-| `policy-regex-filter` | Regex | `.*` | Filters members from `policy-path`/`include-all-proxies`/`include-other-group`. |
-| `update-interval` | Seconds | `86400` | `policy-path` background refresh interval. Min effective 900 (15 min); updates apply on next VPN start. |
+| `policy-path` | HTTP(S) URL | - | Named proxy lines with or without a `[Proxy]` header. For a full profile, only nodes from `[Proxy]` become members. |
+| `policy-regex-filter` | Regex | `.*` | Searches names from `policy-path`, `include-all-proxies` and `include-other-group`. `HK` matches `HK-01`; use `^HK$` for an exact match. Explicit members are unaffected. |
+| `update-interval` | Seconds | See [refresh behavior](#remote-profile-includes) | Background refresh for `policy-path`. `interval` controls latency tests separately. |
 | `hidden` | `true`/`false` | `false` | Hide from UI. |
-| `no-alert` | `true`/`false` | `false` | |
-| `include-all-proxies` | `true`/`false` | `false` | Include all `[Proxy]` entries (regex-filtered). |
-| `include-other-group` | Quoted, comma-separated group names | - | Merge members of other groups (recursive). |
+| `no-alert` | `true`/`false` | `false` | Parsed for compatibility; do not rely on it to suppress alerts. |
+| `include-all-proxies` | `true`/`false` | `false` | Include `[Proxy]` entries after filtering. To reuse another group's `policy-path` members, use `include-other-group`. |
+| `include-other-group` | Quoted, comma-separated group names | - | Merge members recursively, e.g. `include-other-group="GroupA, GroupB"`. |
 
-`evaluate-before-use` and `icon-url` are parsed but **silently ignored**.
+`evaluate-before-use` and `icon-url` are ignored. From Mobile 2.38.1, `smart` also ignores `policy-priority` and selects by `url-test` latency. Omit `policy-priority` when generating profiles: other group types can interpret the assignment as a member name.
 
 ### Type-Specific Parameters
 
 | Type | Parameters | Defaults |
 |------|-----------|----------|
 | `select` | None. | - |
-| `url-test` / `smart` | `url` (**MUST be `http://`**), `interval` (s), `tolerance` (ms), `timeout` (s) | `interval=600`, `tolerance=100`, `timeout=5` |
-| `fallback` | `url` (**MUST be `http://`**), `interval` (s), `timeout` (s) | `interval=600`, `timeout=5` |
-| `load-balance` | `persistent=true/false` | `false` |
+| `url-test` / `smart` | `url` (**MUST be `http://`**), `interval` (s), `tolerance` (ms), `timeout` (s) | `interval=600`, `tolerance=100`; inherit `proxy-test-url` and `test-timeout` from `[General]` |
+| `fallback` | `url` (**MUST be `http://`**), `interval` (s), `timeout` (s) | `interval=600`; inherit `proxy-test-url` and `test-timeout` from `[General]` |
+| `load-balance` | Random member selection. `persistent` is parsed but does not guarantee session affinity. | `persistent=false` |
 | `subnet` / `ssid` | **MUST contain `default = <policy>`**; other entries are `condition = policy` where condition is `SSID:<name>`, `BSSID:<mac>`, `ROUTER:<ip>`, `TYPE:WIFI`/`WIRED`/`CELLULAR`, `MCCMNC:<mcc-mnc>` | - |
 
 ```ini
 SelectGroup = select, NodeA, NodeB, DIRECT, REJECT
 AutoGroup = url-test, NodeA, NodeB, url=http://www.gstatic.com/generate_204, interval=600, tolerance=100, timeout=5
-SubGroup = select, policy-path=https://example.com/nodes.txt, update-interval=86400, policy-regex-filter=HK
+SubGroup = select, policy-path=https://example.com/nodes.txt, update-interval=86400, policy-regex-filter=HK  # TODO: supply a proxy list URL
 AllProxies = select, include-all-proxies=true
-LBGroup = load-balance, NodeA, NodeB, persistent=true
-SubnetGroup = subnet, default = NodeA, TYPE:WIFI = DIRECT, SSID:MyHome = NodeB
+LBGroup = load-balance, NodeA, NodeB
+SubnetGroup = subnet, default = NodeA, SSID:MyHome = NodeB, TYPE:WIFI = DIRECT
 ```
 
-A `Global Proxy` select group (all non-hidden proxies, excluding DIRECT/REJECT) is **auto-generated**; never define it yourself.
+A `Global Proxy` select group is **auto-generated** from `[Proxy]` and external nodes, including those in hidden groups, excluding direct and reject policies. Reserve this name for the app.
 
-SSID/BSSID-based groups require location permission on the device.
+Subnet conditions are evaluated in declaration order. Put specific SSIDs before `TYPE:WIFI` or the Wi-Fi condition will always win. SSID/BSSID matching requires location permission.
 
 Canonical docs: [Proxy Group](/docs/profile-format/proxygroup/) · [select](/docs/profile-format/proxygroup/select) · [url-test](/docs/profile-format/proxygroup/auto) · [fallback](/docs/profile-format/proxygroup/fallback) · [load-balance](/docs/profile-format/proxygroup/load-balance) · [subnet/ssid](/docs/profile-format/proxygroup/subnet)
 
@@ -427,8 +460,8 @@ Line format: `TYPE,value,policy[,attributes...]`. Evaluated **top-down, first ma
 | `DOMAIN-KEYWORD` | `DOMAIN-KEYWORD,example,Proxy` | Substring match. |
 | `DOMAIN-WILDCARD` | `DOMAIN-WILDCARD,*.example.com,Proxy` | `*`/`?` wildcards. |
 | `DOMAIN-SET` | `DOMAIN-SET,https://example.com/list.txt,Proxy` | Remote URL **only**. File: one domain per line; leading `.` = suffix match, otherwise exact. Optional 4th field `update-interval=<seconds>` for background refresh (min effective 900; applies on next VPN start). |
-| `IP-CIDR` / `IP-CIDR6` | `IP-CIDR,192.0.2.0/24,DIRECT,no-resolve` | CIDR. Bare IP without mask accepted: treated as /32 (IPv4) or /128 (IPv6). |
-| `GEOIP` | `GEOIP,CN,DIRECT,no-resolve` | Two-letter country code. |
+| `IP-CIDR` / `IP-CIDR6` | `IP-CIDR,192.0.2.0/24,DIRECT` | CIDR. Bare IP without mask accepted: treated as /32 (IPv4) or /128 (IPv6). |
+| `GEOIP` | `GEOIP,CN,DIRECT` | Two-letter country code. |
 | `PROCESS-NAME` | `PROCESS-NAME,com.example.app,Proxy` | Android package name; wildcards supported. |
 | `USER-AGENT` | `USER-AGENT,ExampleApp*,DIRECT` | Wildcard match on HTTP User-Agent. |
 | `SUBNET` | `SUBNET,TYPE:WIFI,DIRECT` | Subtypes: `SSID:`, `BSSID:`, `ROUTER:`, `TYPE:WIFI/WIRED/CELLULAR`, `MCCMNC:`. Requires location permission for SSID/BSSID. |
@@ -441,27 +474,28 @@ Line format: `TYPE,value,policy[,attributes...]`. Evaluated **top-down, first ma
 | `AND` / `OR` / `NOT` | `AND,((RULE1),(RULE2)),Proxy` | AND/OR take ≥2 sub-rules, NOT exactly 1. Sub-rules have no policy. Max nesting depth 16. No `RULE-SET`/`DOMAIN-SET` inside. Any invalid sub-rule drops the whole rule. |
 | `FINAL` | `FINAL,Proxy` | Catch-all. MUST be the last rule. |
 
-Rule attributes (4th column onward), only on `DOMAIN`/`DOMAIN-SUFFIX`/`DOMAIN-KEYWORD`/`DOMAIN-WILDCARD`/`PROCESS-NAME`/`USER-AGENT`:
+Rule attributes are bare flags after the policy, e.g. `DOMAIN,example.com,Proxy,force-remote-dns`. Surfboard handles `force-remote-dns` and `enhanced-mode` alike during DNS evaluation:
 
-| Attribute | Effect |
+| Rule | Effect |
 |-----------|--------|
-| `force-remote-dns` | Resolve the domain via the proxy instead of locally. |
-| `enhanced-mode` | Enable enhanced matching mode. |
+| `DOMAIN`, `DOMAIN-SUFFIX`, `DOMAIN-KEYWORD`, `DOMAIN-WILDCARD` | Either flag requests a fake IP so the proxy can resolve the domain. `always-real-ip`, direct and WireGuard routes bypass this behavior. |
+| `PROCESS-NAME` | Same DNS behavior on Android 11 and later. |
+| `USER-AGENT` | Both flags parse, but the HTTP header is unavailable at DNS time. They have no DNS effect here. |
 
-`no-resolve` on IP-based rules is accepted (compatibility) and conventionally means "do not trigger DNS resolution to evaluate this rule".
+`IP-CIDR`, `IP-CIDR6` and `GEOIP` match the available destination address. The parser ignores `no-resolve`; adding it does not change DNS behavior.
 
 ```ini
 [Rule]
+PROTOCOL,QUIC,REJECT
 DOMAIN,www.example.com,Proxy
 DOMAIN-SUFFIX,ads.example.com,REJECT
 DOMAIN-KEYWORD,tracker,REJECT
 PROCESS-NAME,com.example.app,Proxy,force-remote-dns
-IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
-SUBNET,TYPE:WIFI,DIRECT
-PROTOCOL,QUIC,REJECT
+IP-CIDR,192.168.0.0/16,DIRECT
 AND,((DOMAIN-SUFFIX,example.com),(DEST-PORT,443)),Proxy
+RULE-SET,https://example.com/reject-rules.conf,REJECT  # TODO: supply a rule list URL
+SUBNET,TYPE:WIFI,DIRECT
 GEOIP,CN,DIRECT
-RULE-SET,https://example.com/reject-rules.conf,REJECT
 FINAL,Proxy
 ```
 
@@ -469,15 +503,17 @@ Canonical docs: [Rule](/docs/profile-format/rule/) · [domain](/docs/profile-for
 
 ## [Host]
 
-Custom DNS resolution. Format: `key = value[, value...]`.
+Custom DNS resolution. Format: `key = value[, value...]`. Put specific names before overlapping wildcards. A matching override takes precedence over the global DNS list. Use one `server:` value per key; only the first is used.
 
 | Key form | Value form | Example |
 |----------|-----------|---------|
 | Domain or `*` wildcard | One or more IPs (v4/v6 mixed) | `example.com = 192.0.2.1, 2001:db8::1` |
 | Domain or wildcard | Single domain (alias) | `foo.example.com = bar.example.com` |
-| Domain or wildcard | `server:<IP>` / `server:<IP>:<port>` | `bar.example.com = server:1.1.1.1` |
+| Domain or wildcard | Plain DNS: `server:<IPv4 or hostname>[:port]` or `server:<IPv6>` | `bar.example.com = server:192.0.2.53:5353` |
 | Domain or wildcard | `server:system` / `server:syslib` | `baz.example.com = server:system` |
-| Domain or wildcard | `server:https://<doh-url>` | `doh.example.com = server:https://1.1.1.1/dns-query` |
+| Domain or wildcard | `server:https://` or `server:h3://` with a DoH URL | `doh.example.com = server:https://dns.example.com/dns-query` |
+| Domain or wildcard | `server:tls://` or `server:quic://` | `example.com = server:tls://dns.example.com:853` |
+| Domain or wildcard | `server:tcp://` (unencrypted) | `tcp.example.com = server:tcp://192.0.2.53:53` |
 | `DOMAIN-SET:<url>` | Any value form above | `DOMAIN-SET:https://example.com/list.txt = 192.0.2.1` |
 | `RULE-SET:<url>` | Any value form above | Domain rules in the set match for DNS. |
 
@@ -501,9 +537,11 @@ Single-proxy share links the app accepts (convert them into `[Proxy]` lines when
 |--------|-------|
 | `ss://` | SIP002 (base64url userinfo) and legacy whole-base64 forms. `plugin=obfs-local;obfs=tls;obfs-host=...;obfs-uri=...` maps to obfs parameters. |
 | `vless://` | Standard ID@HOST:PORT and Shadowrocket whole-Base64 none:ID@HOST:PORT. type=tcp/raw/ws/httpupgrade/grpc/xhttp/splithttp; security=none/tls/reality; transport path/host/serviceName/authority/mode; sni/flow/encryption/alpn/pbk/sid/pcs/vcn; allowInsecure/insecure; XHTTP extra client fields. |
-| `vmess://` | v2rayN base64 JSON (`ps`/`add`/`port`/`id`/`tls`/`sni`/`net`/`path`/`host`). Only `net=ws` (or plain TCP) supported. |
+| `vmess://` | v2rayN Base64 JSON. Required: `add`, `port`, `id`, `aid`, `tls`, `net`. Optional: `ps`, `sni`, `path`, `host`, `type` (empty, `none` or `auto`). `aid=0` enables `vmess-aead`; `tls=tls` enables TLS. Use `net=ws` or plain TCP. |
 | `trojan://` | Query: `sni`, `type=ws`, `path`, `host`, `allowInsecure`. |
 | `anytls://` | Query: `sni`, `insecure=1`. Default port 443. |
-| `hysteria2://`, `hy2://` | Query: `sni`, `insecure=1`, `obfs=salamander|gecko` + `obfs-password`. Port list uses **commas** (`443,5000-6000`) — convert to semicolons in `port-hopping`. |
+| `hysteria2://`, `hy2://` | Query: `sni`, `insecure=1`. Pair `obfs=salamander` or `obfs=gecko` with `obfs-password`. Default port 443. Convert `443,5000-6000` to main port `443` and `port-hopping="443;5000-6000"`. |
+
+In Hysteria2 links, unknown `obfs` values and `obfs` without `obfs-password` are rejected. Map the obfuscation password to `salamander-password` or `gecko-password` in the profile. Keep the authentication password separate. Surfboard supports `tuic-v5` in profiles but has no `tuic://` importer.
 
 Subscription URL schemes: `http(s)://`, `surfboard://`, `surge://`, `surge3://`. Deep links of the form `surfboard:///install-config?url=<encoded>` wrap a subscription URL.
